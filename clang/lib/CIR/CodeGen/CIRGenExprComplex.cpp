@@ -439,6 +439,15 @@ mlir::Value ComplexExprEmitter::emitScalarToComplexCast(mlir::Value val,
                                                         QualType srcType,
                                                         QualType destType,
                                                         SourceLocation loc) {
+  // A bool-like scalar is promoted to the complex element type first: the
+  // int_to_complex / float_to_complex cast kinds require a scalar source of
+  // the corresponding kind.
+  if (srcType->hasBooleanConversionSemantics()) {
+    QualType elemTy = destType->castAs<ComplexType>()->getElementType();
+    val = cgf.emitScalarConversion(val, srcType, elemTy, loc);
+    srcType = elemTy;
+  }
+
   cir::CastKind castOpKind;
   if (srcType->isFloatingType())
     castOpKind = cir::CastKind::float_to_complex;
